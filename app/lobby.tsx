@@ -634,7 +634,7 @@ export default function Lobby({
             <div className="settings-actions">
               <a
                 className="settings-link"
-                href="https://nimekdex-next.vercel.app/"
+                href="https://nimekdex.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -645,7 +645,7 @@ export default function Lobby({
                   viewBox="0 0 32 32"
                 >
                   <image
-                    href="https://nimekdex-next.vercel.app/favicon.ico"
+                    href="https://nimekdex.vercel.app/favicon.ico"
                     width="32"
                     height="32"
                   />

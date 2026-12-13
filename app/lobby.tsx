@@ -94,9 +94,11 @@ function CharacterSprite({
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState<"left" | "right">("right");
   const [walkDuration, setWalkDuration] = useState(4000);
+  const [paused, setPaused] = useState(false);
   const positionRef = useRef(initialLeft);
   const facingRef = useRef<"left" | "right" | null>(null);
   const layerRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
 
   useEffect(() => {
     let frame = 0;
@@ -120,11 +122,70 @@ function CharacterSprite({
       return;
     }
 
-    let timer: number;
+    let timer: number | undefined;
     let cancelled = false;
 
-    const move = () => {
-      if (cancelled) return;
+    function clearTimer() {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    }
+
+    function scheduleMove() {
+      clearTimer();
+      if (cancelled || pausedRef.current) return;
+      timer = window.setTimeout(move, Math.floor(Math.random() * 15 + 1) * 1000);
+    }
+
+    function freeze() {
+      if (cancelled || pausedRef.current) return;
+      pausedRef.current = true;
+      clearTimer();
+
+      const layer = layerRef.current;
+      const scene = layer?.parentElement;
+      if (layer && scene) {
+        const layerRect = layer.getBoundingClientRect();
+        const sceneRect = scene.getBoundingClientRect();
+        if (sceneRect.width > 0 && sceneRect.height > 0) {
+          const frozenLeft =
+            ((layerRect.left + layerRect.width / 2 - sceneRect.left) / sceneRect.width) * 100;
+          const frozenBottom =
+            ((sceneRect.bottom - layerRect.bottom) / sceneRect.height) * 100;
+          positionRef.current = frozenLeft;
+          setPosition(frozenLeft);
+          setBottom(frozenBottom);
+        }
+      }
+
+      setWalking(false);
+      setPaused(true);
+    }
+
+    function resume() {
+      if (cancelled || !pausedRef.current) return;
+      pausedRef.current = false;
+      setPaused(false);
+      scheduleMove();
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        freeze();
+      } else {
+        resume();
+      }
+    };
+
+    const handleBlur = () => freeze();
+
+    const handleFocus = () => {
+      if (!document.hidden) resume();
+    };
+
+    function move() {
+      if (cancelled || pausedRef.current) return;
 
       const viewportWidth = window.innerWidth;
       const characterWidth = Math.min(225, Math.max(132, viewportWidth * 0.18));
@@ -167,9 +228,18 @@ function CharacterSprite({
 
     timer = window.setTimeout(move, Math.floor(Math.random() * 15 + 1) * 1000);
 
+    if (document.hidden) freeze();
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleBlur);
+    window.addEventListener("focus", handleFocus);
+
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      clearTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("focus", handleFocus);
     };
   }, []);
 

@@ -1,7 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 
 type Character = {
   name: string;
@@ -322,6 +328,12 @@ export default function Lobby({
   const [spawnPositions, setSpawnPositions] = useState<SpawnPosition[] | null>(null);
   const [transitionPhase, setTransitionPhase] = useState<"opening" | "closing" | null>("opening");
   const [transitionFrame, setTransitionFrame] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchFormRef = useRef<HTMLFormElement>(null);
   const pendingBackground = useRef<string | null>(null);
   const panelsAfterTransition = useRef<{ settings: boolean; background: boolean } | null>(null);
 
@@ -463,6 +475,70 @@ export default function Lobby({
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const query = searchQuery.trim();
+
+    if (!query) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/suggest?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then((response) => response.json() as Promise<{ suggestions?: unknown }>)
+        .then((data) => {
+          const list = Array.isArray(data.suggestions)
+            ? data.suggestions.filter((item): item is string => typeof item === "string")
+            : [];
+          setSuggestions(list);
+          setActiveSuggestion(-1);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setSuggestions([]);
+          }
+        });
+    }, 150);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
+
+  const chooseSuggestion = (value: string) => {
+    setSearchQuery(value);
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+    searchInputRef.current?.blur();
+    window.location.href = `https://www.google.com/search?q=${encodeURIComponent(value.trim())}`;
+  };
+
+  const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!suggestionsOpen || suggestions.length === 0) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveSuggestion((current) => (current + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveSuggestion((current) => (current <= 0 ? suggestions.length - 1 : current - 1));
+    } else if (event.key === "Enter" && activeSuggestion >= 0) {
+      event.preventDefault();
+      chooseSuggestion(suggestions[activeSuggestion]);
+    } else if (event.key === "Escape") {
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
+    }
+  };
+
+  const handleSearchBlur = (event: ReactFocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
+    }
+  };
+
   const selectBackground = (src: string | null) => {
     if (transitionPhase === "closing") {
       pendingBackground.current = src;
@@ -540,16 +616,86 @@ export default function Lobby({
           )}
         </div>
         {visibleElements.search && (
-          <form className="google-search" action="https://www.google.com/search" method="get" role="search">
+          <form
+            ref={searchFormRef}
+            className="google-search"
+            action="https://www.google.com/search"
+            method="get"
+            role="search"
+            onBlur={handleSearchBlur}
+          >
             <label className="visually-hidden" htmlFor="google-search">Search Google</label>
-            <input
-              id="google-search"
-              name="q"
-              type="search"
-              placeholder="Search Google"
-              autoComplete="off"
-              required
-            />
+            <div className="google-search-field">
+              <input
+                ref={searchInputRef}
+                id="google-search"
+                name="q"
+                type="search"
+                placeholder="Search Google"
+                autoComplete="off"
+                required
+                value={searchQuery}
+                role="combobox"
+                aria-expanded={suggestionsOpen && suggestions.length > 0}
+                aria-controls="google-search-suggestions"
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  activeSuggestion >= 0 ? `google-search-suggestion-${activeSuggestion}` : undefined
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSearchQuery(value);
+                  setSuggestionsOpen(true);
+                  if (!value.trim()) {
+                    setSuggestions([]);
+                    setActiveSuggestion(-1);
+                  }
+                }}
+                onFocus={() => setSuggestionsOpen(true)}
+                onKeyDown={handleSearchKeyDown}
+              />
+              {suggestionsOpen && suggestions.length > 0 && (
+                <ul
+                  id="google-search-suggestions"
+                  className="search-suggestions"
+                  role="listbox"
+                  aria-label="Search suggestions"
+                >
+                  {suggestions.map((suggestion, index) => (
+                    <li
+                      key={suggestion}
+                      id={`google-search-suggestion-${index}`}
+                      role="option"
+                      aria-selected={index === activeSuggestion}
+                    >
+                      <button
+                        className={`search-suggestion${index === activeSuggestion ? " is-active" : ""}`}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setActiveSuggestion(index)}
+                        onClick={() => chooseSuggestion(suggestion)}
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m20 20-3.5-3.5" />
+                        </svg>
+                        <span>{suggestion}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <button type="submit" aria-label="Search Google">SEARCH</button>
           </form>
         )}

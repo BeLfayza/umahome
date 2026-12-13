@@ -187,7 +187,69 @@ body {
   color: #fff;
 }
 
-.google-search button,
+.google-search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-suggestions {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 14px);
+  left: -14px;
+  right: -14px;
+  max-height: 320px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #303036;
+  border-radius: 16px;
+  background: #0c0c0f;
+  box-shadow: 0 20px 44px rgb(0 0 0 / 60%);
+  text-shadow: none;
+}
+
+.search-suggestion {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-shadow: none;
+}
+
+.search-suggestion svg {
+  flex: 0 0 14px;
+  opacity: 0.55;
+}
+
+.search-suggestion span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-suggestion:hover,
+.search-suggestion.is-active {
+  background: #27272a;
+}
+
+.search-suggestions .search-suggestion {
+  cursor: pointer;
+}
+
+.google-search > button,
 .settings-button,
 .settings-link,
 .change-background {
@@ -203,11 +265,12 @@ body {
   white-space: nowrap;
 }
 
-.google-search button {
+.google-search > button {
+  margin-left: 6px;
   padding: 12px 18px;
 }
 
-.google-search button:hover,
+.google-search > button:hover,
 .settings-button:hover,
 .settings-link:hover,
 .change-background:hover {

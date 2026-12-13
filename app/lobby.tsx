@@ -254,7 +254,7 @@ function CharacterSprite({
     bottom: `${bottom}%`,
     zIndex: 1,
     transform: "translateX(-50%)",
-    transitionDuration: `${walkDuration}ms`,
+    transitionDuration: paused ? "0ms" : `${walkDuration}ms`,
   };
   const characterContent = (
     <>
@@ -736,11 +736,6 @@ export default function Lobby({
                 </svg>
                 <span>GITHUB</span>
               </a>
-              <div className="force-refresh-option">
-                <p className="force-refresh-description">
-                  Press CTRL + F5 if a new content is not loading
-                </p>
-              </div>
             </div>
           </>
         )}

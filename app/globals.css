@@ -4,7 +4,7 @@
   color-scheme: dark;
   background: #000;
   color: #fff;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-uma), Arial, Helvetica, sans-serif;
 }
 
 * {
@@ -58,6 +58,20 @@ body {
   text-shadow: 0 2px 6px rgb(0 0 0 / 95%), 0 0 14px rgb(0 0 0 / 75%);
 }
 
+/* Content text: no shadow, bold white glyphs with a thick black outline. */
+.lobby-title,
+.lobby-title span,
+.lobby-clock,
+.lobby-date,
+.lobby-count,
+.lobby-tagline {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: none;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #000;
+}
+
 .lobby-header,
 .lobby-footer {
   position: absolute;
@@ -100,7 +114,7 @@ body {
 }
 
 .lobby-title span {
-  font-weight: 500;
+  font-weight: 800;
 }
 
 .lobby-count,
